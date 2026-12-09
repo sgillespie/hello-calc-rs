@@ -1,0 +1,7 @@
+[package]
+name = "hello-calc"
+version = "0.1.0"
+edition = "2024"
+description = "A CLI calculator in rust"
+
+[dependencies]
