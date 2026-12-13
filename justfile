@@ -30,7 +30,7 @@ cargo-build *ARGS:
 # Run the executable with 'cargo run'
 [group('cargo')]
 cargo-run *ARGS:
-    cargo run {{ ARGS }}
+    cargo run -- {{ ARGS }}
 
 # Run the executable after every change
 watch *ARGS:
