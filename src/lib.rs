@@ -1,8 +1,9 @@
 use chumsky::prelude::*;
+use rust_decimal::prelude::*;
 
 #[derive(Debug)]
 pub enum Expr {
-    Lit(i32),
+    Lit(Decimal),
     Neg(Box<Expr>),
     Mult(Box<Expr>, Box<Expr>),
     Div(Box<Expr>, Box<Expr>),
@@ -10,7 +11,7 @@ pub enum Expr {
     Sub(Box<Expr>, Box<Expr>),
 }
 
-pub fn run_calc(input: &str) -> Result<i32, Vec<String>> {
+pub fn run_calc(input: &str) -> Result<Decimal, Vec<String>> {
     match parser().parse(input).into_result() {
         Ok(out) => match eval(&out) {
             Ok(res) => Ok(res),
@@ -25,11 +26,20 @@ pub fn run_calc(input: &str) -> Result<i32, Vec<String>> {
 
 pub fn parser<'src>() -> impl Parser<'src, &'src str, Expr> {
     recursive(|expr| {
-        let int = text::int(10)
-            .map(|s: &str| Expr::Lit(s.parse().unwrap()))
+        let float = text::digits(10)
+            .to_slice()
+            .then(just('.').ignore_then(text::digits(10).to_slice()).or_not())
+            .map(|(int, fractional): (&str, Option<&str>)| {
+                let lit_str = match fractional {
+                    None => int,
+                    Some(decimals) => &format!("{int}.{decimals}"),
+                };
+
+                Expr::Lit(lit_str.parse().unwrap())
+            })
             .padded();
 
-        let atom = int.or(expr.delimited_by(just('('), just(')'))).padded();
+        let atom = float.or(expr.delimited_by(just('('), just(')'))).padded();
 
         let op = |c| just(c).padded();
 
@@ -62,7 +72,7 @@ pub fn parser<'src>() -> impl Parser<'src, &'src str, Expr> {
     })
 }
 
-pub fn eval(expr: &Expr) -> Result<i32, String> {
+pub fn eval(expr: &Expr) -> Result<Decimal, String> {
     match expr {
         Expr::Lit(num) => Ok(*num),
         Expr::Neg(expr) => Ok(-eval(expr)?),
